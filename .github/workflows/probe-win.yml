@@ -1,0 +1,30 @@
+name: Windows capacity test
+on:
+  push:
+    branches: [build/codex-probe-win]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 55
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g pnpm@10.12.3
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri build --no-bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cc-switch-capacity-win64
+          path: src-tauri/target/release/cc-switch.exe
+          if-no-files-found: error
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --release --lib commands::codex_probe
